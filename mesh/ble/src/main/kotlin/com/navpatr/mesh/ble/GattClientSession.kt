@@ -38,9 +38,15 @@ internal class GattClientSession(
     private val timeout = Runnable { finish() }
 
     fun start() {
-        main.postDelayed(timeout, TIMEOUT_MS)
+        bumpTimeout()
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
         if (gatt == null) finish()
+    }
+
+    private fun bumpTimeout() {
+        if (finished) return
+        main.removeCallbacks(timeout)
+        main.postDelayed(timeout, TIMEOUT_MS)
     }
 
     fun finish() {
@@ -57,7 +63,9 @@ internal class GattClientSession(
     private fun step(block: (BluetoothGatt) -> Boolean) {
         main.post {
             val current = gatt
-            if (!finished && current != null && !block(current)) finish()
+            if (!finished && current != null) {
+                if (block(current)) bumpTimeout() else finish()
+            }
         }
     }
 
@@ -92,14 +100,18 @@ internal class GattClientSession(
         val control = characteristic(gatt, BleProtocol.CONTROL)
         if (input == null || control == null) return false
         val messages = host.offer(peerInventory)
-        sent = messages.size
+        var queued = 0
         val size = BleProtocol.chunkSize(mtu)
         for (message in messages) {
-            Chunker.split(message, Bytes.of(host.idOf(message)), size)?.forEach { writes.add(input to it) }
+            val chunks = Chunker.split(message, Bytes.of(host.idOf(message)), size) ?: continue
+            writes.addAll(chunks.map { input to it })
+            queued++
         }
+        sent = queued
         val hello = byteArrayOf(BleProtocol.HELLO) + host.inventory()
-        Chunker.split(hello, Bytes.of(host.idOf(hello)), size)?.forEach { writes.add(control to it) }
-        return writeNext(gatt)
+        val helloChunks = Chunker.split(hello, Bytes.of(host.idOf(hello)), size)
+        helloChunks?.forEach { writes.add(control to it) }
+        return helloChunks != null && writes.isNotEmpty() && writeNext(gatt)
     }
 
     private fun writeNext(gatt: BluetoothGatt): Boolean {
@@ -119,6 +131,7 @@ internal class GattClientSession(
             host.onExchange(sent, device.address)
             finish()
         } else {
+            bumpTimeout()
             incoming.accept(value, SystemClock.elapsedRealtime())?.let(host::receive)
         }
     }

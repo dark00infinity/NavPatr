@@ -33,6 +33,10 @@ internal class GattServerSide(
         val control = Reassembler()
         val outgoing = ArrayDeque<ByteArray>()
         var sending = false
+        var subscribed = false
+        var pendingSent = 0
+        var doneQueued = false
+        var doneInFlight = false
         var inventory = ByteArray(0)
     }
 
@@ -72,9 +76,14 @@ internal class GattServerSide(
                 )
             }
         service.addCharacteristic(notify)
-        output = notify
-        server = opened
-        return opened.addService(service)
+        val added = opened.addService(service)
+        if (added) {
+            output = notify
+            server = opened
+        } else {
+            opened.close()
+        }
+        return added
     }
 
     fun close() {
@@ -120,15 +129,21 @@ internal class GattServerSide(
         peer: Peer,
         inventory: ByteArray,
     ) {
+        if (!peer.subscribed) return
         val messages = host.offer(inventory)
         peer.outgoing.clear()
+        var queued = 0
         for (message in messages) {
             val id = Bytes.of(host.idOf(message))
-            Chunker.split(message, id, BleProtocol.chunkSize(peer.mtu))?.let(peer.outgoing::addAll)
+            val chunks = Chunker.split(message, id, BleProtocol.chunkSize(peer.mtu)) ?: continue
+            peer.outgoing.addAll(chunks)
+            queued++
         }
+        peer.pendingSent = queued
+        peer.doneQueued = true
+        peer.doneInFlight = false
         peer.outgoing.add(byteArrayOf(BleProtocol.DONE))
         if (!peer.sending) sendNext(device, peer)
-        host.onExchange(messages.size, device.address)
     }
 
     private fun sendNext(
@@ -140,13 +155,21 @@ internal class GattServerSide(
         val chunk = peer.outgoing.removeFirstOrNull()
         peer.sending = false
         if (chunk == null || characteristic == null || gatt == null) return
-        peer.sending =
+        val isDone = peer.outgoing.isEmpty() && peer.doneQueued
+        if (isDone) peer.doneQueued = false
+        val started =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 gatt.notifyCharacteristicChanged(device, characteristic, false, chunk) == BluetoothStatusCodes.SUCCESS
             } else {
                 characteristic.value = chunk
                 gatt.notifyCharacteristicChanged(device, characteristic, false)
             }
+        peer.sending = started
+        peer.doneInFlight = started && isDone
+        if (!started) {
+            peer.outgoing.clear()
+            peer.doneQueued = false
+        }
     }
 
     private val callback =
@@ -198,9 +221,9 @@ internal class GattServerSide(
                 val copy = value?.copyOf()
                 main.post {
                     // Chunks always fit one write, so queued writes are not accepted.
-                    val ok = !preparedWrite && offset == 0 && copy != null
-                    if (responseNeeded) respond(device, requestId, ok)
-                    if (ok && copy != null) written(device, characteristic.uuid, copy)
+                    val accepted = copy?.takeIf { !preparedWrite && offset == 0 }
+                    if (responseNeeded) respond(device, requestId, accepted != null)
+                    accepted?.let { written(device, characteristic.uuid, it) }
                 }
             }
 
@@ -213,7 +236,18 @@ internal class GattServerSide(
                 offset: Int,
                 value: ByteArray?,
             ) {
-                main.post { if (responseNeeded) respond(device, requestId, true) }
+                val copy = value?.copyOf()
+                main.post {
+                    val isNotifyConfig =
+                        descriptor.uuid == BleProtocol.NOTIFY_CONFIG &&
+                            descriptor.characteristic?.uuid == BleProtocol.ENVELOPE_OUT
+                    val accepted = copy?.takeIf { isNotifyConfig && !preparedWrite && offset == 0 }
+                    if (accepted != null) {
+                        peer(device).subscribed =
+                            accepted.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+                    }
+                    if (responseNeeded) respond(device, requestId, accepted != null)
+                }
             }
 
             override fun onNotificationSent(
@@ -223,10 +257,17 @@ internal class GattServerSide(
                 main.post {
                     val peer = peers[device.address] ?: return@post
                     if (status == BluetoothGatt.GATT_SUCCESS) {
-                        sendNext(device, peer)
+                        if (peer.doneInFlight) {
+                            peer.doneInFlight = false
+                            host.onExchange(peer.pendingSent, device.address)
+                        } else {
+                            sendNext(device, peer)
+                        }
                     } else {
                         peer.outgoing.clear()
                         peer.sending = false
+                        peer.doneQueued = false
+                        peer.doneInFlight = false
                     }
                 }
             }

@@ -98,6 +98,8 @@
     <string name="patr_share_failed">Could not share the poster.</string>
     <string name="me_wall">Your poster wall</string>
     <string name="me_wall_empty">Finished posters you marked will collect here.</string>
+    <string name="me_stat_posters">Posters</string>
+    <string name="me_stat_drops">Live drops</string>
     <string-array name="stamps">
         <item>Orbit</item>
         <item>Spark</item>
@@ -111,6 +113,7 @@
     <string name="plan_requested">Requested</string>
     <string name="nearby_consent">Test build with no age check. What you post is public, and nearby phones can read it and tell which posts came from your phone. For adults invited to test.</string>
     <string name="nearby_turn_on">Turn on nearby sharing</string>
+    <string name="nearby_settings">Open app settings</string>
     <string name="nearby_off">Nearby sharing is off.</string>
     <string name="nearby_bluetooth">Bluetooth is off. Turn it on, then try again.</string>
     <string name="nearby_unsupported">This phone cannot share over Bluetooth.</string>

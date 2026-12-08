@@ -45,13 +45,16 @@ class BleMesh(
     private var adapter: BluetoothAdapter? = null
     private var running = false
 
+    private val delayedAdvertise = Runnable { if (running) advertise() }
+
     /** The advert is renewed with a new ephemeral ID. */
     private val rotate =
         object : Runnable {
             override fun run() {
                 if (!running) return
                 stopAdvertising()
-                advertise()
+                main.removeCallbacks(delayedAdvertise)
+                main.postDelayed(delayedAdvertise, ROTATE_GAP_MS)
                 main.postDelayed(this, ROTATE_MS)
             }
         }
@@ -65,7 +68,8 @@ class BleMesh(
         adapter = bluetooth
         if (bluetooth.bluetoothLeAdvertiser == null || !server.open()) return onState(MeshState.Unsupported)
         running = true
-        rotate.run()
+        advertise()
+        main.postDelayed(rotate, ROTATE_MS)
         scan()
         onState(MeshState.Looking)
     }
@@ -74,6 +78,7 @@ class BleMesh(
         if (!running) return
         running = false
         main.removeCallbacks(rotate)
+        main.removeCallbacks(delayedAdvertise)
         // Bluetooth may have been switched off meanwhile.
         if (adapter?.isEnabled == true) {
             adapter?.bluetoothLeScanner?.stopScan(scanCallback)
@@ -112,7 +117,11 @@ class BleMesh(
     }
 
     private fun scan() {
-        val filter = ScanFilter.Builder().setServiceData(BleProtocol.SERVICE_PARCEL, ByteArray(0)).build()
+        val filter =
+            ScanFilter
+                .Builder()
+                .setServiceData(BleProtocol.SERVICE_PARCEL, byteArrayOf(VERSION_NIBBLE), byteArrayOf(VERSION_MASK))
+                .build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build()
         adapter?.bluetoothLeScanner?.startScan(listOf(filter), settings, scanCallback)
     }
@@ -120,7 +129,8 @@ class BleMesh(
     private fun found(result: ScanResult) {
         val address = result.device.address
         val now = SystemClock.elapsedRealtime()
-        val recently = lastVisit[address]?.let { now - it < BACK_OFF_MS } == true
+        lastVisit.entries.removeAll { now - it.value >= BACK_OFF_MS }
+        val recently = address in lastVisit
         if (!running || recently || address in sessions || sessions.size >= MAX_SESSIONS) return
         lastVisit[address] = now
         val session = GattClientSession(context, result.device, host, main) { sessions.remove(address) }
@@ -150,6 +160,9 @@ class BleMesh(
         private const val MAX_SESSIONS = 3
         private const val BACK_OFF_MS = 20_000L
         private const val ROTATE_MS = 15 * 60_000L
+        private const val ROTATE_GAP_MS = 100L
+        private const val VERSION_NIBBLE: Byte = 0x10
+        private const val VERSION_MASK: Byte = 0xF0.toByte()
 
         /** What must be granted at run time on this Android version. */
         fun permissions(): List<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

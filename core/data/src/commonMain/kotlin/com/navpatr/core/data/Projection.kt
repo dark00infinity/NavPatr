@@ -184,7 +184,7 @@ internal class Projection(
     /** The five marks named by the author's first seal, or null when it is missing or does not hold. */
     fun sealedMarks(patr: Held): List<Held>? {
         val seal =
-            about[patr.id]
+            everything[patr.id]
                 .orEmpty()
                 .filter { it.payload is PatrSealPayload && it.sender == patr.sender }
                 .minByOrNull { it.envelope.monoCounter }
@@ -220,12 +220,12 @@ internal class Projection(
     }
 
     /** Messages that make up finished posters on my wall, so that pruning leaves them. */
-    fun pinned(): Set<Bytes> = visible.filter { it.payload is PatrPayload }.flatMap { patr ->
+    fun pinned(): Set<Bytes> = relay.held.filter { it.payload is PatrPayload }.flatMap { patr ->
         val marks = sealedMarks(patr)
         if (marks == null || marks.none { it.sender == self }) {
             emptyList()
         } else {
-            val seals = about[patr.id].orEmpty().filter { it.payload is PatrSealPayload }
+            val seals = everything[patr.id].orEmpty().filter { it.payload is PatrSealPayload }
             (marks + seals + patr).map { it.id }
         }
     }.toSet()

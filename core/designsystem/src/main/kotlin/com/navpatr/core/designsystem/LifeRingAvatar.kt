@@ -2,6 +2,7 @@ package com.navpatr.core.designsystem
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -35,10 +36,11 @@ fun LifeRingAvatar(
     size: Dp = 48.dp,
 ) {
     val track = MaterialTheme.colorScheme.outlineVariant
+    val border = LocalBrutalColors.current.border
     Box(modifier.size(size).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         if (life != null) {
-            Canvas(Modifier.fillMaxSize().padding(1.5.dp)) {
-                val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            Canvas(Modifier.fillMaxSize().padding(2.dp)) {
+                val stroke = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Butt)
                 drawArc(track, startAngle = -90f, sweepAngle = 360f, useCenter = false, style = stroke)
                 drawArc(
                     ringColor,
@@ -52,9 +54,10 @@ fun LifeRingAvatar(
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(if (life != null) 6.dp else 0.dp)
+                .padding(if (life != null) 7.dp else 0.dp)
                 .clip(CircleShape)
-                .background(name?.let(::avatarColor) ?: MaterialTheme.colorScheme.surfaceVariant),
+                .background(name?.let(::avatarColor) ?: MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.5.dp, border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -69,7 +72,14 @@ fun LifeRingAvatar(
 
 // All dark enough for white initials (at least 4.5:1).
 private val AvatarColors =
-    listOf(Color(0xFF3730E0), Color(0xFF00695C), Color(0xFF9C2A6B), Color(0xFF8A4B00), Color(0xFF1F5FA8), Color(0xFF6D3AB8))
+    listOf(
+        Color(0xFF2B24E8),
+        Color(0xFF00695C),
+        Color(0xFF9C2A6B),
+        Color(0xFF8A4B00),
+        Color(0xFF1F5FA8),
+        Color(0xFF6D3AB8),
+    )
 
 /** The same name always gets the same colour. */
 private fun avatarColor(name: String): Color = AvatarColors[(name.hashCode() and Int.MAX_VALUE) % AvatarColors.size]

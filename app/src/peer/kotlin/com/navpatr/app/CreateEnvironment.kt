@@ -36,7 +36,7 @@ private fun build(
             isPreview = false,
         )
     }
-    val node = MeshNode(signer, platformSha256, JcaVerifier, EncryptedFileStore(context), now)
+    val node = MeshNode(signer, platformSha256, JcaVerifier, EncryptedFileStore(context), autoSave = false, nowMs = now)
     return Environment(
         drops = node.drops,
         patrs = node.patrs,

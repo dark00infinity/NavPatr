@@ -98,6 +98,8 @@
     <string name="patr_share_failed">Poster share nahi ho paaya.</string>
     <string name="me_wall">Aapki poster wall</string>
     <string name="me_wall_empty">Jin poore posters par aapka mark hai, woh yahan jamaa honge.</string>
+    <string name="me_stat_posters">Posters</string>
+    <string name="me_stat_drops">Live drops</string>
     <string-array name="stamps">
         <item>Orbit</item>
         <item>Spark</item>
@@ -111,6 +113,7 @@
     <string name="plan_requested">Request bheji</string>
     <string name="nearby_consent">Test build, age check nahi hai. Aapki post public hai, aas-paas ke phones use padh sakte hain aur pehchaan sakte hain ki kaunsi posts aapke phone se aayi. Sirf bulaye gaye adults ke liye.</string>
     <string name="nearby_turn_on">Nearby sharing chalu karo</string>
+    <string name="nearby_settings">App settings kholo</string>
     <string name="nearby_off">Nearby sharing band hai.</string>
     <string name="nearby_bluetooth">Bluetooth band hai. Chalu karke dobara try karo.</string>
     <string name="nearby_unsupported">Yeh phone Bluetooth se share nahi kar sakta.</string>

@@ -87,6 +87,7 @@ class Relay(
     ): Verdict {
         val envelope = EnvelopeCodec.decode(data) ?: return Verdict.Malformed
         val type = envelope.type?.takeIf { it in RelayRules.carried } ?: return Verdict.Malformed
+        if (!restoring && exceedsHopLimit(type, envelope)) return Verdict.Malformed
         val id = EnvelopeCodec.messageId(envelope, sha256)
         if (id in store) return Verdict.Duplicate
         val key = if (type.isSelfKeyed) null else keyFor(envelope)
@@ -98,6 +99,14 @@ class Relay(
         store[id] = message
         evict()
         return if (id in store) Verdict.Accepted else Verdict.OverLimit
+    }
+
+    private fun exceedsHopLimit(
+        type: EnvelopeType,
+        envelope: Envelope,
+    ): Boolean {
+        val maxHops = minOf(envelope.hopLimit, RelayRules.hopLimit(type))
+        return maxHops <= 0 || envelope.hopCount >= maxHops
     }
 
     /** SOS is never refused because of a clock. */
@@ -114,7 +123,7 @@ class Relay(
         val near =
             store.values.count { other ->
                 other.sender == message.sender &&
-                    RelayRules.limits(other.type).first().group == limit.group &&
+                    RelayRules.limits(other.type).any { it.group == limit.group } &&
                     kotlin.math.abs(other.envelope.timestamp - message.envelope.timestamp) < limit.seconds
             }
         near >= limit.count
@@ -154,7 +163,8 @@ class Relay(
      */
     fun inventory(): ByteArray {
         val filler = List(random.nextInt(1, MAX_FILLER + 1)) { Bytes.of(random.nextBytes(Envelope.MESSAGE_ID_BYTES)) }
-        return Inventory.encode(filler + ordered().map { it.id }, sha256)
+        val maxBytes = Inventory.MAX_BYTES - random.nextInt(0, MAX_JITTER_BYTES)
+        return Inventory.encode(ordered().map { it.id } + filler, sha256, maxBytes)
     }
 
     /**
@@ -207,5 +217,6 @@ class Relay(
     private companion object {
         const val DEFAULT_CAPACITY = 2_000
         const val MAX_FILLER = 32
+        const val MAX_JITTER_BYTES = 8
     }
 }

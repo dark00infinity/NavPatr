@@ -49,63 +49,80 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private const val MS = 1_000L
+private const val U32_MAX = 0xFFFF_FFFFL
+private const val COUNTER_HEADROOM = 1_000_000L
 
 /**
  * A phone on the mesh without a server: it signs what its user does, takes in what neighbours send,
- * and shows the result. Not thread safe; call it from one thread.
+ * and shows the result. Thread safe; state changes run under an internal lock.
  *
  * There are no certificates yet, so each message carries its sender's key and no sender is verified.
  * That is for test builds only (ADR 0009).
  */
 class MeshNode(
     private val signer: Signer,
-    sha256: Sha256,
+    private val sha256: Sha256,
     verifier: SignatureVerifier,
     private val store: SnapshotStore,
+    private val autoSave: Boolean = true,
     private val nowMs: () -> Long,
 ) {
     private val security = EnvelopeSecurity(sha256, verifier)
     private val self: Bytes = security.deviceId(signer.publicKey)
     private val relay =
-        Relay(self, security, sha256, { ExtensionCodec.senderKey(it, sha256) }, { nowMs() / MS })
+        Relay(self, security, sha256, { ExtensionCodec.senderKey(it, sha256) }, { seconds() })
 
+    private val lock = createNodeLock()
     private var counter = 0L
+    private var dirty = false
+    private val encoded = HashMap<Bytes, SavedMessage>()
     private val hidden = mutableSetOf<String>()
     private val blocked = mutableSetOf<String>()
     private val reportList = MutableStateFlow(emptyList<Report>())
     private val dropList = MutableStateFlow(emptyList<Drop>())
     private val patrList = MutableStateFlow(emptyList<Patr>())
 
+    /** Called after this phone publishes a new message of its own. */
+    @kotlin.concurrent.Volatile
+    var onOutboundChange: (() -> Unit)? = null
+
     /** The name this phone goes by. */
     val tag: String = tagOf(self)
 
     init {
-        load()
-        refresh(save = false)
+        lock.use {
+            load()
+            refresh(save = false)
+        }
     }
 
     // What a transport needs.
 
-    fun inventory(): ByteArray = relay.inventory()
+    fun inventory(): ByteArray = lock.use { relay.inventory() }
 
     /** Messages to send to a peer that holds [peerInventory]. */
-    fun offer(peerInventory: ByteArray): List<ByteArray> {
+    fun offer(peerInventory: ByteArray): List<ByteArray> = lock.use {
         val skip = blocked.mapNotNull { Bytes.fromHex(it) }.toSet()
-        return relay.offer(peerInventory, skip)
+        relay.offer(peerInventory, skip)
     }
 
     /** @return true when the message was new and passed every check */
-    fun receive(data: ByteArray): Boolean {
+    fun receive(data: ByteArray): Boolean = lock.use {
         val accepted = relay.accept(data) == Verdict.Accepted
         if (accepted) {
             answer()
-            refresh()
+            refresh(save = autoSave)
         }
-        return accepted
+        accepted
     }
 
     /** Drops what has expired. Call now and then. */
-    fun tidy() = refresh()
+    fun tidy() = lock.use { refresh(save = autoSave) }
+
+    /** Writes any deferred state changes to [store]. */
+    fun flush() = lock.use {
+        if (dirty) save()
+    }
 
     val drops: DropRepository =
         object : DropRepository {
@@ -115,41 +132,61 @@ class MeshNode(
             override fun post(
                 draft: Draft,
                 author: String?,
-            ): Boolean = draft.isComplete && publishDraft(draft)
+            ): Boolean {
+                val ok = lock.use { draft.isComplete && publishDraft(draft) }
+                if (ok) onOutboundChange?.invoke()
+                return ok
+            }
 
             override fun react(
                 id: String,
                 reaction: Reaction,
             ) {
-                val drop = drop(id) ?: return
-                val kind = if (drop.myReaction == reaction) 0 else reaction.ordinal + 1
-                act { ReactionPayload(it, kind) }.on(id)
+                val sent =
+                    lock.use {
+                        val drop = drop(id) ?: return@use false
+                        val kind = if (drop.myReaction == reaction) 0 else reaction.ordinal + 1
+                        act { ReactionPayload(it, kind) }.on(id)
+                    }
+                if (sent) onOutboundChange?.invoke()
             }
 
             override fun vote(
                 id: String,
                 option: Int,
             ) {
-                if (drop(id)?.poll?.myVote == null) act { VotePayload(it, option) }.on(id)
+                val sent =
+                    lock.use {
+                        drop(id)?.poll?.myVote == null && act { VotePayload(it, option) }.on(id)
+                    }
+                if (sent) onOutboundChange?.invoke()
             }
 
             override fun toggleJoin(id: String) {
-                val drop = drop(id) ?: return
-                val plan = drop.plan ?: return
-                val leaving = plan.joinedByMe || plan.requested
-                if (!drop.mine && (leaving || !plan.isFull)) act { PlanRsvpPayload(it, !leaving) }.on(id)
+                val sent =
+                    lock.use {
+                        val drop = drop(id) ?: return@use false
+                        val plan = drop.plan ?: return@use false
+                        val leaving = plan.joinedByMe || plan.requested
+                        (!drop.mine && (leaving || !plan.isFull)) && act { PlanRsvpPayload(it, !leaving) }.on(id)
+                    }
+                if (sent) onOutboundChange?.invoke()
             }
 
             /** A Keep cannot be taken back (§5.17). */
             override fun toggleKeep(id: String) {
-                val drop = drop(id) ?: return
-                if (!drop.mine && !drop.keptByMe) act { KeepPayload(it) }.on(id)
+                val sent =
+                    lock.use {
+                        val drop = drop(id) ?: return@use false
+                        (!drop.mine && !drop.keptByMe) && act { KeepPayload(it) }.on(id)
+                    }
+                if (sent) onOutboundChange?.invoke()
             }
 
             /** There is no message for this yet, so the app does not offer it. */
             override fun offerHelp(id: String) = Unit
 
-            override fun hide(id: String) = hideItem(id)
+            override fun hide(id: String) = lock.use { hideItem(id) }
         }
 
     val patrs: PatrRepository =
@@ -157,10 +194,15 @@ class MeshNode(
             override val patrs: StateFlow<List<Patr>> = patrList.asStateFlow()
 
             override fun start(title: String): String? {
-                val name = TextRules.limitLine(title.trim(), PatrRules.MAX_TITLE, PatrRules.MAX_TITLE_BYTES)
-                if (name.isEmpty()) return null
-                val expires = seconds() + DropRules.MAX_LIFE_MS / MS
-                return publish(PatrPayload(name, expires, GEOHASH))?.toHex()
+                val id =
+                    lock.use {
+                        val name = TextRules.limitLine(title.trim(), PatrRules.MAX_TITLE, PatrRules.MAX_TITLE_BYTES)
+                        if (name.isEmpty()) return@use null
+                        val expires = (seconds() + DropRules.MAX_LIFE_MS / MS).coerceAtMost(U32_MAX)
+                        publish(PatrPayload(name, expires, GEOHASH))?.toHex()
+                    }
+                if (id != null) onOutboundChange?.invoke()
+                return id
             }
 
             override fun sign(
@@ -169,10 +211,14 @@ class MeshNode(
                 line: String,
                 author: String?,
             ) {
-                val clean = TextRules.limitLine(line.trim(), PatrRules.MAX_LINE, PatrRules.MAX_LINE_BYTES)
-                val patr = patrList.value.firstOrNull { it.id == id }
-                if (patr == null || patr.unlocked || patr.signedByMe || clean.isEmpty()) return
-                act { PatrMarkPayload(it, stamp.ordinal + 1, clean) }.on(id)
+                val sent =
+                    lock.use {
+                        val clean = TextRules.limitLine(line.trim(), PatrRules.MAX_LINE, PatrRules.MAX_LINE_BYTES)
+                        val patr = patrList.value.firstOrNull { it.id == id }
+                        if (patr == null || patr.unlocked || patr.signedByMe || clean.isEmpty()) return@use false
+                        act { PatrMarkPayload(it, stamp.ordinal + 1, clean) }.on(id)
+                    }
+                if (sent) onOutboundChange?.invoke()
             }
 
             /** Marks arrive through [receive]. */
@@ -181,7 +227,7 @@ class MeshNode(
                 mark: com.navpatr.core.model.Mark,
             ) = Unit
 
-            override fun hide(id: String) = hideItem(id)
+            override fun hide(id: String) = lock.use { hideItem(id) }
         }
 
     val moderation: Moderation =
@@ -191,27 +237,27 @@ class MeshNode(
             override fun report(
                 itemId: String,
                 reason: ReportReason,
-            ) {
-                val message = message(itemId) ?: return
+            ) = lock.use {
+                val message = message(itemId) ?: return@use
                 val report =
                     Report(itemId, message.sender.toHex(), message.type.name, textOf(message), reason, nowMs())
                 reportList.value = reportList.value + report
                 hideItem(itemId)
             }
 
-            override fun block(itemId: String) {
-                val message = message(itemId) ?: return
+            override fun block(itemId: String) = lock.use {
+                val message = message(itemId) ?: return@use
                 if (message.sender != self) {
                     blocked += message.sender.toHex()
-                    refresh()
+                    refresh(save = true)
                 }
             }
 
-            override val blockedCount: Int get() = blocked.size
+            override val blockedCount: Int get() = lock.use { blocked.size }
 
-            override fun unblockAll() {
+            override fun unblockAll() = lock.use {
                 blocked.clear()
-                refresh()
+                refresh(save = true)
             }
         }
 
@@ -229,14 +275,14 @@ class MeshNode(
 
     private fun hideItem(id: String) {
         hidden += id
-        refresh()
+        refresh(save = true)
     }
 
-    private fun seconds() = nowMs() / MS
+    private fun seconds() = (nowMs() / MS).coerceIn(1L, U32_MAX)
 
     private fun publishDraft(draft: Draft): Boolean {
         val text = DropRules.limitText(draft.text.trim(), DropRules.maxTextBytes(draft.kind))
-        val expires = seconds() + DropRules.baseMs(draft.kind) / MS
+        val expires = (seconds() + DropRules.baseMs(draft.kind) / MS).coerceAtMost(U32_MAX)
         val payload: Payload =
             when (draft.kind) {
                 DropKind.Poll -> {
@@ -266,24 +312,24 @@ class MeshNode(
     }
 
     private fun interface Action {
-        fun on(id: String)
+        fun on(id: String): Boolean
     }
 
     /** Publishes a message about another one. */
     private fun act(payload: (Bytes) -> Payload) = Action { id ->
-        Bytes.fromHex(id)?.takeIf { relay[it] != null }?.let { publish(payload(it)) }
+        Bytes.fromHex(id)?.takeIf { relay[it] != null }?.let { publish(payload(it)) } != null
     }
 
     /** Signs, stores and shows one message of mine. @return its ID, or null when it was refused */
     private fun publish(payload: Payload): Bytes? {
         val id = emit(payload) ?: return null
         answer()
-        refresh()
+        refresh(save = true)
         return id
     }
 
     private fun emit(payload: Payload): Bytes? {
-        if (!payload.isValid) return null
+        if (!payload.isValid || counter >= U32_MAX) return null
         val type = PayloadCodec.typeOf(payload)
         val unsigned =
             Envelope(
@@ -304,9 +350,12 @@ class MeshNode(
                 signature = Bytes.zeros(Envelope.SIGNATURE_BYTES),
             )
         val signed = security.sign(unsigned, signer) ?: return null
-        if (relay.accept(EnvelopeCodec.encode(signed)) != Verdict.Accepted) return null
+        val raw = EnvelopeCodec.encode(signed)
+        if (relay.accept(raw) != Verdict.Accepted) return null
         counter++
-        return relay.held.last().id
+        val id = EnvelopeCodec.messageId(signed, sha256)
+        encoded[id] = SavedMessage(seconds(), raw)
+        return id
     }
 
     /** What this phone owes others without being asked: rosters for my plans, seals for my posters. */
@@ -346,24 +395,39 @@ class MeshNode(
         }
     }
 
-    private fun refresh(save: Boolean = true) {
+    private fun refresh(save: Boolean = autoSave) {
         val view = Projection(relay, self, hidden, blocked, seconds())
         relay.prune(view.pinned())
         dropList.value = view.drops()
         patrList.value = view.patrs()
-        if (save) save()
+        if (save) {
+            save()
+        } else {
+            dirty = true
+        }
     }
 
     private fun save() {
-        val messages = relay.held.map { SavedMessage(it.receivedAt, EnvelopeCodec.encode(it.envelope)) }
+        val heldIds = relay.held.mapTo(HashSet(relay.held.size)) { it.id }
+        encoded.keys.retainAll(heldIds)
+        val messages =
+            relay.held.map { msg ->
+                encoded.getOrPut(msg.id) { SavedMessage(msg.receivedAt, EnvelopeCodec.encode(msg.envelope)) }
+            }
         val reports =
             reportList.value.map { SavedReport(it.itemId, it.sender, it.kind, it.text, it.reason, it.atMs) }
         store.save(Snapshot(counter, messages, hidden.toSet(), blocked.toSet(), reports).encode())
+        dirty = false
     }
 
     private fun load() {
-        val saved = store.load()?.let(Snapshot::decode) ?: return
-        counter = saved.counter
+        val saved = store.load()?.let(Snapshot::decode)
+        val floor = seconds().coerceIn(0L, U32_MAX - COUNTER_HEADROOM)
+        if (saved == null) {
+            counter = floor
+            return
+        }
+        counter = maxOf(saved.counter, floor)
         // Signatures and payloads are checked again.
         saved.messages.forEach { relay.restore(it.data, it.receivedAt) }
         hidden += saved.hidden

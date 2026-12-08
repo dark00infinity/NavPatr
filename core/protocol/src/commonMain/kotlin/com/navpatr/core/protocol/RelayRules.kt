@@ -52,6 +52,6 @@ object RelayRules {
         EnvelopeType.Post, EnvelopeType.Poll, EnvelopeType.Patr -> listOf(Limit(1, 10, HOUR), Limit(1, 30, DAY))
         EnvelopeType.PatrMark -> listOf(Limit(2, 20, HOUR))
         EnvelopeType.PatrSeal, EnvelopeType.PlanRoster -> listOf(Limit(3, 20, MINUTE))
-        else -> listOf(Limit(4, 60, MINUTE))
+        else -> listOf(Limit(4, 30, MINUTE), Limit(4, 200, HOUR))
     }
 }

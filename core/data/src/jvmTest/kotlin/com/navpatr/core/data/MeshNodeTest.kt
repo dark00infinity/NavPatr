@@ -258,4 +258,47 @@ class MeshNodeTest {
         assertTrue(Phone(store = store).drops.isEmpty())
         assertNull(Phone().store.data)
     }
+
+    @Test
+    fun blockingPatrAuthorDoesNotDeleteFinishedPosterOnPrune() {
+        val host = Phone()
+        val others = List(4) { Phone() }
+        val id = assertNotNull(host.node.patrs.start("Monsoon"))
+        host.node.patrs.sign(id, Stamp.Wave, "Tea", null)
+        host.post("Host drop")
+        others.forEachIndexed { index, phone ->
+            meet(host, phone)
+            phone.node.patrs.sign(id, Stamp.entries[index], "line $index", null)
+            time += MINUTE
+            meet(host, phone)
+        }
+        others.forEach { meet(host, it) }
+        val watcher = others[0]
+        watcher.node.moderation.block(watcher.drops.single().id)
+        time += 3 * DropRules.MAX_LIFE_MS
+        watcher.node.tidy()
+        val later = watcher.restarted()
+        later.node.moderation.unblockAll()
+        val poster = later.patrs.single()
+        assertTrue(poster.unlocked)
+        assertEquals(5, poster.marks.size)
+    }
+
+    @Test
+    fun deferredSaveFlushesExplicitlyAndOutboundHookFiresOnlyOnLocalPublish() {
+        val store = MemoryStore()
+        val local = MeshNode(P256.generateSoftwareSigner(), platformSha256, JcaVerifier, store, autoSave = false) { time }
+        val remote = Phone()
+        var nudges = 0
+        local.onOutboundChange = { nudges++ }
+        assertTrue(remote.post("From neighbour"))
+        remote.node.offer(local.inventory()).forEach { local.receive(it) }
+        assertEquals(0, nudges)
+        assertNull(store.data)
+        local.flush()
+        assertNotNull(store.data)
+        assertTrue(local.drops.drops.value.any { it.text == "From neighbour" })
+        assertTrue(local.drops.post(Draft("Mine"), null))
+        assertEquals(1, nudges)
+    }
 }

@@ -1,14 +1,14 @@
 // Layout and animation values.
-@file:Suppress("MagicNumber")
+@file:Suppress("MagicNumber", "TooManyFunctions")
 
 package com.navpatr.app.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,15 +23,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,11 +52,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navpatr.app.R
+import com.navpatr.core.designsystem.BrutalDimens
+import com.navpatr.core.designsystem.BrutalTile
 import com.navpatr.core.model.Mark
 import com.navpatr.core.model.Patr
 import com.navpatr.core.model.PatrRules
@@ -97,31 +95,23 @@ fun PatrScreen(
             .background(Ink)
             .verticalScroll(rememberScrollState())
             .imePadding()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = actions.back) { Text(stringResource(R.string.back), color = Paper) }
-            val posterModeration = actions.moderationFor(patr.id)
-            if (posterModeration == null) {
-                TextButton(onClick = actions.hide) { Text(stringResource(R.string.patr_hide), color = Muted) }
-            } else {
-                ItemMenu(actions.hide, posterModeration, tint = Muted)
-            }
-        }
-        Column {
+        PatrTopBar(patr.id, actions)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 stringResource(R.string.patr_label),
                 color = Lime,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Black,
                 letterSpacing = 2.sp,
             )
             Text(
                 patr.title,
                 color = Paper,
-                fontSize = 36.sp,
-                lineHeight = 40.sp,
+                fontSize = 34.sp,
+                lineHeight = 38.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = (-1).sp,
                 modifier = Modifier.semantics { heading() },
@@ -136,11 +126,61 @@ fun PatrScreen(
         }
         if (!patr.unlocked && actions.sampleHandoff != null) {
             TextButton(onClick = actions.sampleHandoff, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.patr_sample_handoff), color = Lime)
+                Text(stringResource(R.string.patr_sample_handoff), color = Lime, fontWeight = FontWeight.Bold)
             }
         }
         Lines(patr, actions)
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun PatrTopBar(
+    patrId: String,
+    actions: PatrActions,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BrutalTile(
+            containerColor = Panel,
+            borderColor = Paper,
+            shadowColor = Lime,
+            shadowOffset = 2.dp,
+            cornerRadius = BrutalDimens.SmallCorner,
+            role = Role.Button,
+            onClick = actions.back,
+        ) {
+            Text(
+                stringResource(R.string.back).uppercase(),
+                color = Paper,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+        val posterModeration = actions.moderationFor(patrId)
+        if (posterModeration == null) {
+            BrutalTile(
+                containerColor = Panel,
+                borderColor = Muted,
+                shadowColor = Color.Black,
+                shadowOffset = 2.dp,
+                cornerRadius = BrutalDimens.SmallCorner,
+                role = Role.Button,
+                onClick = actions.hide,
+            ) {
+                Text(
+                    stringResource(R.string.patr_hide).uppercase(),
+                    color = Muted,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        } else {
+            ItemMenu(actions.hide, posterModeration, tint = Paper)
+        }
     }
 }
 
@@ -157,13 +197,21 @@ private fun RevealingBoard(patr: Patr) {
             scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
         }
     }
-    PosterBoard(
-        patr,
-        Modifier.fillMaxWidth().graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
-        },
-    )
+    BrutalTile(
+        containerColor = Panel,
+        borderColor = if (patr.unlocked) Lime else Paper,
+        shadowColor = if (patr.unlocked) Lime else Color.Black,
+        shadowOffset = 4.dp,
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            },
+    ) {
+        PosterBoard(patr, Modifier.fillMaxWidth())
+    }
 }
 
 @Composable
@@ -180,21 +228,35 @@ fun PosterBoard(
 
 @Composable
 private fun Progress(patr: Patr) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            if (patr.unlocked) {
-                stringResource(R.string.patr_unlocked)
-            } else {
-                pluralStringResource(R.plurals.patr_missing, patr.missing, patr.missing)
-            },
-            color = Paper,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            repeat(PatrRules.GOAL) { index ->
-                val color = patr.marks.getOrNull(index)?.let { Color(PosterArt.color(it.stamp)) } ?: Panel
-                Box(Modifier.weight(1f).height(6.dp).background(color, CircleShape))
+    BrutalTile(
+        containerColor = Panel,
+        borderColor = Muted,
+        shadowColor = Color.Black,
+        shadowOffset = 3.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (patr.unlocked) {
+                    stringResource(R.string.patr_unlocked).uppercase()
+                } else {
+                    pluralStringResource(R.plurals.patr_missing, patr.missing, patr.missing)
+                },
+                color = if (patr.unlocked) Lime else Paper,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Black,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                repeat(PatrRules.GOAL) { index ->
+                    val color = patr.marks.getOrNull(index)?.let { Color(PosterArt.color(it.stamp)) } ?: Ink
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(10.dp)
+                            .background(color, RoundedCornerShape(3.dp))
+                            .border(1.dp, Paper.copy(alpha = 0.45f), RoundedCornerShape(3.dp)),
+                    )
+                }
             }
         }
     }
@@ -206,11 +268,24 @@ private fun ShareButton(patr: Patr) {
     val scope = rememberCoroutineScope()
     var failed by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Button(
+        BrutalTile(
+            containerColor = Lime,
+            borderColor = Paper,
+            shadowColor = Color.Black,
+            shadowOffset = 4.dp,
+            role = Role.Button,
             onClick = { scope.launch { failed = !sharePoster(context, patr) } },
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink),
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-        ) { Text(stringResource(R.string.patr_share), fontSize = 16.sp) }
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.patr_share).uppercase(),
+                    color = Ink,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 15.sp,
+                )
+            }
+        }
         Text(
             stringResource(if (failed) R.string.patr_share_failed else R.string.patr_share_note),
             color = Muted,
@@ -221,7 +296,15 @@ private fun ShareButton(patr: Patr) {
 
 @Composable
 private fun Waiting() {
-    Text(stringResource(R.string.patr_waiting), color = Muted, fontSize = 15.sp)
+    BrutalTile(
+        containerColor = Panel,
+        borderColor = Muted,
+        shadowColor = Color.Black,
+        shadowOffset = 2.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(R.string.patr_waiting), color = Muted, fontSize = 14.sp, modifier = Modifier.padding(12.dp))
+    }
 }
 
 @Composable
@@ -238,6 +321,7 @@ private fun AddMark(onSign: (Stamp, String) -> Unit) {
             placeholder = { Text(stringResource(R.string.patr_line_hint)) },
             supportingText = { Text(stringResource(R.string.patr_line_count, line.length, PatrRules.MAX_LINE)) },
             singleLine = true,
+            shape = RoundedCornerShape(BrutalDimens.SmallCorner),
             colors =
             OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Paper,
@@ -252,18 +336,26 @@ private fun AddMark(onSign: (Stamp, String) -> Unit) {
             ),
             modifier = Modifier.fillMaxWidth(),
         )
-        Button(
+        val ready = line.isNotBlank()
+        BrutalTile(
+            containerColor = if (ready) Lime else Panel,
+            borderColor = if (ready) Paper else Muted,
+            shadowColor = Color.Black,
+            shadowOffset = if (ready) 3.dp else 0.dp,
+            enabled = ready,
+            role = Role.Button,
             onClick = { onSign(stamp, line) },
-            enabled = line.isNotBlank(),
-            colors =
-            ButtonDefaults.buttonColors(
-                containerColor = Lime,
-                contentColor = Ink,
-                disabledContainerColor = Panel,
-                disabledContentColor = Muted,
-            ),
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-        ) { Text(stringResource(R.string.patr_add), fontSize = 16.sp) }
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.patr_add).uppercase(),
+                    color = if (ready) Ink else Muted,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 15.sp,
+                )
+            }
+        }
     }
 }
 
@@ -274,15 +366,22 @@ private fun StampChoice(
     onClick: () -> Unit,
 ) {
     val name = stringArrayResource(R.array.stamps)[stamp.ordinal]
-    Surface(
-        color = Color(PosterArt.color(stamp)),
-        shape = RoundedCornerShape(16.dp),
-        border = if (selected) BorderStroke(4.dp, Paper) else null,
+    BrutalTile(
+        containerColor = Color(PosterArt.color(stamp)),
+        borderColor = if (selected) Paper else Ink,
+        shadowColor = if (selected) Lime else Color.Black,
+        shadowOffset = if (selected) 3.dp else 1.dp,
+        cornerRadius = BrutalDimens.SmallCorner,
+        borderWidth = if (selected) 2.5.dp else 1.5.dp,
+        role = Role.RadioButton,
+        onClick = onClick,
         modifier =
         Modifier
             .size(58.dp)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = name },
+            .semantics {
+                contentDescription = name
+                this.selected = selected
+            },
     ) {
         StampIcon(stamp, Modifier.fillMaxSize().padding(10.dp))
     }
@@ -310,7 +409,7 @@ private fun Lines(
     patr: Patr,
     actions: PatrActions,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         patr.marks.forEach { mark ->
             val id = mark.id?.takeIf { !mark.mine }
             LineRow(mark, patr.canRead(mark), id, id?.let(actions.moderationFor), actions.hide)
@@ -327,21 +426,37 @@ private fun LineRow(
     onHidePoster: () -> Unit,
 ) {
     val author = mark.author ?: stringResource(R.string.author_anonymous)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(12.dp).background(Color(PosterArt.color(mark.stamp)), CircleShape))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (readable) mark.line else stringResource(R.string.patr_locked_line),
-                color = if (readable) Paper else Muted,
-                fontSize = 17.sp,
+    val stampColor = Color(PosterArt.color(mark.stamp))
+    BrutalTile(
+        containerColor = Panel,
+        borderColor = if (readable) stampColor else Muted.copy(alpha = 0.45f),
+        shadowColor = Color.Black,
+        shadowOffset = 2.dp,
+        borderWidth = BrutalDimens.ThinBorder,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(14.dp)
+                    .background(stampColor, RoundedCornerShape(3.dp))
+                    .border(1.dp, Ink, RoundedCornerShape(3.dp)),
             )
-            Text(
-                if (mark.mine) stringResource(R.string.author_you, author) else author,
-                color = Muted,
-                fontSize = 12.sp,
-            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (readable) mark.line else stringResource(R.string.patr_locked_line),
+                    color = if (readable) Paper else Muted,
+                    fontSize = 16.sp,
+                    fontWeight = if (readable) FontWeight.Bold else FontWeight.Normal,
+                )
+                Text(
+                    if (mark.mine) stringResource(R.string.author_you, author) else author,
+                    color = Muted,
+                    fontSize = 12.sp,
+                )
+            }
+            if (id != null && moderation != null) ItemMenu(onHidePoster, moderation, tint = Muted, canHide = false)
         }
-        if (id != null && moderation != null) ItemMenu(onHidePoster, moderation, tint = Muted, canHide = false)
     }
 }
