@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
+      - name: Build, tests, lint, format and licence gate
+        run: ./gradlew build :app:bundleProdRelease spotlessCheck licensee
+      - name: Licence gate must fail on a GPL dependency
+        run: |
+          if ./gradlew :app:licenseeProdRelease -PlicenceGateTest --dependency-verification=off > gate.log 2>&1; then
+            echo "The licence gate let a GPL dependency through"
+            exit 1
+          fi
+          # It must fail because of the licence, not for any other reason.
+          grep "gpl-3.0.txt' is NOT allowed" gate.log
+      - name: 16 KB page alignment
+        run: bash tools/check-16kb.sh app/build/outputs/apk/prod/release/app-prod-release-unsigned.apk
+      - name: detekt (reports only)
+        run: ./gradlew detekt
+        continue-on-error: true

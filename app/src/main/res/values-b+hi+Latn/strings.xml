@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NavPatr</string>
+
+    <string name="tab_here">Here</string>
+    <string name="tab_people">People</string>
+    <string name="tab_me">Me</string>
+    <string name="compose_action">Drop</string>
+
+    <string name="preview_banner">Preview build, sample data. Kuch bhi bheja nahi jaata.</string>
+
+    <string name="filter_all">Sab</string>
+    <string name="kind_chat">Chat</string>
+    <string name="kind_help">Help</string>
+    <string name="kind_lost">Lost</string>
+    <string name="kind_fix">Fix</string>
+
+    <string name="author_anonymous">Verified neighbour</string>
+    <string name="author_you">%1$s (aap)</string>
+    <plurals name="hours_left">
+        <item quantity="one">%d ghanta baaki</item>
+        <item quantity="other">%d ghante baaki</item>
+    </plurals>
+    <plurals name="minutes_left">
+        <item quantity="one">%d minute baaki</item>
+        <item quantity="other">%d minute baaki</item>
+    </plurals>
+    <string name="action_keep">Keep</string>
+    <string name="action_kept">Kept</string>
+    <string name="action_help">I got you</string>
+    <string name="help_offered">Aapne madad offer ki. Messaging abhi bani nahi hai, isliye unhe pata nahi chala.</string>
+    <string name="action_more">Aur options</string>
+    <string name="action_hide">Yeh drop chhupao</string>
+    <string name="empty_feed">Abhi yahan kuch nahi hai.</string>
+    <string name="empty_no_account">Sign-in abhi available nahi hai, isliye kuch dikhane ko nahi hai aur posting band hai.</string>
+
+    <string name="compose_title">Yahan kuch drop karo</string>
+    <string name="compose_hint">Aas-paas kya scene hai?</string>
+    <string name="compose_bytes">%1$d / %2$d</string>
+    <string name="compose_note">Sirf app khula rehne tak save rahega. Kisi ko bheja nahi jaata.</string>
+    <string name="compose_send">Drop karo</string>
+
+    <string name="sos">SOS</string>
+    <string name="sos_title">SOS abhi kaam nahi karta</string>
+    <string name="sos_body">Yeh build kisi ko alert nahi bhej sakta. Emergency mein 112 par call karein.</string>
+    <string name="sos_dial">112 ke saath dialler kholein</string>
+    <string name="close">Band karein</string>
+
+    <string name="people_note">Messaging secure messaging stage ke saath aayegi. Yeh sample log hain.</string>
+    <string name="people_empty">Abhi koi nahi hai.</string>
+
+    <string name="me_no_account">Abhi account nahi hai</string>
+    <string name="me_post_named">Mere naam se post karo</string>
+    <string name="me_post_named_hint">Off hone par doosron ko “Verified neighbour” dikhega.</string>
+    <string name="me_your_drops">Aapke drops</string>
+    <string name="me_no_drops">Aapne abhi kuch drop nahi kiya.</string>
+    <string name="kind_plan">Plan</string>
+    <string name="kind_poll">Yeh ya woh</string>
+    <string name="action_react">React karo</string>
+    <plurals name="votes">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
+    <string name="plan_going">%2$d mein se %1$d in</string>
+    <string name="plan_join">Main in</string>
+    <string name="plan_joined">Aap in ho</string>
+    <string name="plan_full">Full</string>
+    <string name="plan_hosting">Yeh plan aapka hai.</string>
+    <string name="plan_safety">Public jagah par milo aur kisi bharose wale ko batao.</string>
+    <string name="compose_option">Option %1$d</string>
+    <string name="compose_spots">Spots, aapko milakar: %1$d</string>
+    <string name="compose_fewer">Spots kam karo</string>
+    <string name="compose_more">Spots badhao</string>
+
+    <string name="story_help">%1$s ko madad chahiye</string>
+    <string name="back">Wapas</string>
+    <string name="patr_label">PATR DROP</string>
+    <string name="patr_new">Naya Patr</string>
+    <string name="patr_new_title">Patr Drop shuru karo</string>
+    <string name="patr_new_body">Ek pal ka naam rakho. Paanch log ek stamp aur ek line jodenge. Paanchon aane tak lines chhupi rahengi.</string>
+    <string name="patr_name_hint">Chhat wali raat, pehli baarish…</string>
+    <string name="patr_start">Shuru karo</string>
+    <string name="patr_hide">Chhupao</string>
+    <string name="patr_board">Poster %1$s, %3$d mein se %2$d marks</string>
+    <string name="patr_unlocked">Unlock ho gaya</string>
+    <plurals name="patr_missing">
+        <item quantity="one">Unlock ke liye %d mark aur</item>
+        <item quantity="other">Unlock ke liye %d marks aur</item>
+    </plurals>
+    <string name="patr_line_hint">Is pal ki aapki line</string>
+    <string name="patr_line_count">%1$d / %2$d</string>
+    <string name="patr_add">Mera mark jodo</string>
+    <string name="patr_waiting">Aapka mark lag gaya. Poster poora hone tak doosron ki lines chhupi rahengi.</string>
+    <string name="patr_locked_line">Unlock hone tak chhupa</string>
+    <string name="patr_sample_handoff">Preview: ek sample padosi ka mark jodo</string>
+    <string name="patr_share">Poster share karo</string>
+    <string name="patr_share_note">Image mein title, stamps aur lines hain. Naam nahi.</string>
+    <string name="patr_share_failed">Poster share nahi ho paaya.</string>
+    <string name="me_wall">Aapki poster wall</string>
+    <string name="me_wall_empty">Jin poore posters par aapka mark hai, woh yahan jamaa honge.</string>
+    <string-array name="stamps">
+        <item>Orbit</item>
+        <item>Spark</item>
+        <item>Wave</item>
+        <item>Grid</item>
+        <item>Bloom</item>
+    </string-array>
+    <string name="keep_count">Keep %1$d</string>
+    <string name="poll_non_binding">Sirf opinion poll, binding nahi</string>
+    <string name="compose_note_shared">Aas-paas ke phones ko jaata hai. Public hai aur is phone se signed. Ek ghante mein 10 post.</string>
+    <string name="plan_requested">Request bheji</string>
+    <string name="nearby_consent">Test build, age check nahi hai. Aapki post public hai, aas-paas ke phones use padh sakte hain aur pehchaan sakte hain ki kaunsi posts aapke phone se aayi. Sirf bulaye gaye adults ke liye.</string>
+    <string name="nearby_turn_on">Nearby sharing chalu karo</string>
+    <string name="nearby_off">Nearby sharing band hai.</string>
+    <string name="nearby_bluetooth">Bluetooth band hai. Chalu karke dobara try karo.</string>
+    <string name="nearby_unsupported">Yeh phone Bluetooth se share nahi kar sakta.</string>
+    <string name="nearby_looking">Padosi dhoond rahe hain. App khula rakho. Ab tak exchanges: %1$d</string>
+    <string name="nearby_retry">Dobara try karo</string>
+    <string name="report_child">Report: bachchon ki safety</string>
+    <string name="report_other_title">Kuch aur report karo</string>
+    <string name="report_abuse">Gaali ya dhamki</string>
+    <string name="report_spam">Spam ya scam</string>
+    <string name="report_else">Kuch aur</string>
+    <string name="action_block">Is insaan ko block karo</string>
+    <string name="safety_title">Safety</string>
+    <string name="safety_note">Reports isi phone par rehti hain aur item chhup jaata hai. Test organiser ko bhejo. Bachcha khatre mein ho to 112 ya Childline 1098 par call karo.</string>
+    <string name="safety_reports">Reports: %1$d</string>
+    <string name="safety_send">Reports share karo</string>
+    <string name="safety_blocked">Blocked log: %1$d</string>
+    <string name="safety_unblock">Sab unblock karo</string>
+</resources>

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NavPatr</string>
+
+    <string name="tab_here">Here</string>
+    <string name="tab_people">People</string>
+    <string name="tab_me">Me</string>
+    <string name="compose_action">Drop</string>
+
+    <string name="preview_banner">Preview build with sample data. Nothing is sent.</string>
+
+    <string name="filter_all">All</string>
+    <string name="kind_chat">Chat</string>
+    <string name="kind_help">Help</string>
+    <string name="kind_lost">Lost</string>
+    <string name="kind_fix">Fix</string>
+
+    <string name="author_anonymous">Verified neighbour</string>
+    <string name="author_you">%1$s (you)</string>
+    <plurals name="hours_left">
+        <item quantity="one">%d hour left</item>
+        <item quantity="other">%d hours left</item>
+    </plurals>
+    <plurals name="minutes_left">
+        <item quantity="one">%d minute left</item>
+        <item quantity="other">%d minutes left</item>
+    </plurals>
+    <string name="action_keep">Keep</string>
+    <string name="action_kept">Kept</string>
+    <string name="action_help">I got you</string>
+    <string name="help_offered">You offered to help. Messaging is not built yet, so they have not been told.</string>
+    <string name="action_more">More options</string>
+    <string name="action_hide">Hide this drop</string>
+    <string name="empty_feed">Nothing here right now.</string>
+    <string name="empty_no_account">Sign-in is not available yet, so there is nothing to show and posting is off.</string>
+
+    <string name="compose_title">Drop something here</string>
+    <string name="compose_hint">What is happening nearby?</string>
+    <string name="compose_bytes">%1$d / %2$d</string>
+    <string name="compose_note">Saved only while the app is open. It is not sent to anyone.</string>
+    <string name="compose_send">Drop it</string>
+
+    <string name="sos">SOS</string>
+    <string name="sos_title">SOS does not work yet</string>
+    <string name="sos_body">This build cannot send an alert to anyone. In an emergency, call 112.</string>
+    <string name="sos_dial">Open dialler with 112</string>
+    <string name="close">Close</string>
+
+    <string name="people_note">Messaging arrives with the secure messaging stage. These are sample people.</string>
+    <string name="people_empty">No people yet.</string>
+
+    <string name="me_no_account">No account yet</string>
+    <string name="me_post_named">Post under my name</string>
+    <string name="me_post_named_hint">When off, others see “Verified neighbour”.</string>
+    <string name="me_your_drops">Your drops</string>
+    <string name="me_no_drops">You have not dropped anything.</string>
+    <string name="kind_plan">Plan</string>
+    <string name="kind_poll">This or that</string>
+    <string name="action_react">React</string>
+    <plurals name="votes">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
+    <string name="plan_going">%1$d of %2$d in</string>
+    <string name="plan_join">I\'m in</string>
+    <string name="plan_joined">You\'re in</string>
+    <string name="plan_full">Full</string>
+    <string name="plan_hosting">You are hosting this one.</string>
+    <string name="plan_safety">Meet in a public place and tell someone you trust.</string>
+    <string name="compose_option">Choice %1$d</string>
+    <string name="compose_spots">Spots, including you: %1$d</string>
+    <string name="compose_fewer">Fewer spots</string>
+    <string name="compose_more">More spots</string>
+
+    <string name="story_help">%1$s needs help</string>
+    <string name="back">Back</string>
+    <string name="patr_label">PATR DROP</string>
+    <string name="patr_new">New Patr</string>
+    <string name="patr_new_title">Start a Patr Drop</string>
+    <string name="patr_new_body">Name a moment. Five people each add one stamp and one line. Lines stay hidden until all five are in.</string>
+    <string name="patr_name_hint">Terrace night, first rain…</string>
+    <string name="patr_start">Start</string>
+    <string name="patr_hide">Hide</string>
+    <string name="patr_board">Poster %1$s, %2$d of %3$d marks</string>
+    <string name="patr_unlocked">Unlocked</string>
+    <plurals name="patr_missing">
+        <item quantity="one">%d more mark to unlock</item>
+        <item quantity="other">%d more marks to unlock</item>
+    </plurals>
+    <string name="patr_line_hint">Your line from this moment</string>
+    <string name="patr_line_count">%1$d / %2$d</string>
+    <string name="patr_add">Add my mark</string>
+    <string name="patr_waiting">Your mark is in. Others’ lines stay hidden until the poster is complete.</string>
+    <string name="patr_locked_line">Hidden until unlocked</string>
+    <string name="patr_sample_handoff">Preview: add a sample neighbour’s mark</string>
+    <string name="patr_share">Share poster</string>
+    <string name="patr_share_note">The image shows the title, stamps and lines. No names.</string>
+    <string name="patr_share_failed">Could not share the poster.</string>
+    <string name="me_wall">Your poster wall</string>
+    <string name="me_wall_empty">Finished posters you marked will collect here.</string>
+    <string-array name="stamps">
+        <item>Orbit</item>
+        <item>Spark</item>
+        <item>Wave</item>
+        <item>Grid</item>
+        <item>Bloom</item>
+    </string-array>
+    <string name="keep_count">Keep %1$d</string>
+    <string name="poll_non_binding">Non-binding opinion poll</string>
+    <string name="compose_note_shared">Sent to phones nearby. It is public and signed by this phone. You can post 10 times an hour.</string>
+    <string name="plan_requested">Requested</string>
+    <string name="nearby_consent">Test build with no age check. What you post is public, and nearby phones can read it and tell which posts came from your phone. For adults invited to test.</string>
+    <string name="nearby_turn_on">Turn on nearby sharing</string>
+    <string name="nearby_off">Nearby sharing is off.</string>
+    <string name="nearby_bluetooth">Bluetooth is off. Turn it on, then try again.</string>
+    <string name="nearby_unsupported">This phone cannot share over Bluetooth.</string>
+    <string name="nearby_looking">Looking for neighbours. Keep the app open. Exchanges so far: %1$d</string>
+    <string name="nearby_retry">Try again</string>
+    <string name="report_child">Report: child safety</string>
+    <string name="report_other_title">Report something else</string>
+    <string name="report_abuse">Abuse or threats</string>
+    <string name="report_spam">Spam or scam</string>
+    <string name="report_else">Something else</string>
+    <string name="action_block">Block this person</string>
+    <string name="safety_title">Safety</string>
+    <string name="safety_note">Reports stay on this phone and hide the item. Send them to the test organiser. If a child is in danger, call 112 or Childline 1098.</string>
+    <string name="safety_reports">Reports: %1$d</string>
+    <string name="safety_send">Share reports</string>
+    <string name="safety_blocked">Blocked people: %1$d</string>
+    <string name="safety_unblock">Unblock all</string>
+</resources>
